@@ -15,6 +15,7 @@
 
 import { ref } from "vue";
 import zhCN from "./locales/zh-CN";
+import enUS from "./locales/en-US";
 
 /* ---------------------------------- 语种 ---------------------------------- */
 
@@ -27,6 +28,7 @@ import zhCN from "./locales/zh-CN";
  */
 const MESSAGES = {
   "zh-CN": zhCN,
+  "en-US": enUS,
 } as const;
 
 export type Locale = keyof typeof MESSAGES;
@@ -35,6 +37,7 @@ export const DEFAULT_LOCALE: Locale = "zh-CN";
 
 export const LOCALES: ReadonlyArray<{ value: Locale; label: string }> = [
   { value: "zh-CN", label: "简体中文" },
+  { value: "en-US", label: "English (US)" },
 ];
 
 /** 当前语种。模板 / computed 里读它即可获得响应式；写它请走 `setLocale()`。 */

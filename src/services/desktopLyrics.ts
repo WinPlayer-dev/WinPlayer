@@ -16,7 +16,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { emitTo, listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { watch, type WatchStopHandle } from "vue";
-import { t } from "@/i18n";
+import { t, type Locale } from "@/i18n";
 import { getAudioEngine } from "./audio";
 import { cachedImgUrl } from "./imageCache";
 import { findLyricIndex } from "./lrc";
@@ -38,6 +38,7 @@ const COMMAND_EVENT = "desktop-lyrics:command";
 export type DesktopLyricsCommand = "toggle-play" | "prev" | "next" | "lock" | "unlock" | "close";
 
 export interface DesktopLyricsState {
+  locale: Locale;
   /** 上一行歌词（弱化显示；没有则为空串） */
   prev: string;
   /** 上一行的翻译（弱化显示；没有则为空串） */
@@ -121,6 +122,7 @@ function buildState(): DesktopLyricsState {
   const upcoming = hasLyrics ? lines[index + 1] : undefined;
 
   return {
+    locale: config.language,
     prev: previous?.text ?? "",
     prevTranslation: previous?.translation ?? "",
     text,
@@ -261,6 +263,7 @@ export async function initDesktopLyrics(
       // 封面 / 歌名会被「自定义歌曲信息」改写，且不改变曲目 id
       () => player!.displayTrack?.cover ?? "",
       () => player!.displayTrack?.name ?? "",
+      () => settings!.language,
       () => settings!.desktopLyricsStyle,
       () => settings!.desktopLyricsFontSize,
       () => settings!.desktopLyricsLocked,

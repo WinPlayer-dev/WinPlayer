@@ -1,5 +1,6 @@
 import { createRouter, createWebHashHistory } from "vue-router";
-import { t, type I18nKey } from "@/i18n";
+import { watch } from "vue";
+import { locale, t, type I18nKey } from "@/i18n";
 import { useSettingsStore } from "@/stores/settings";
 
 /**
@@ -127,12 +128,14 @@ const router = createRouter({
 /**
  * `meta.title` 存的是词条 key（`nav.page.*`），这里在消费点翻译。
  *
- * 注意：切语种时不会自动重跑 afterEach，`document.title` 要等下一次导航才更新；
- * 当前只有 zh-CN 一个语种，等接入第二语言时在 `setLocale` 之后补一次刷新即可。
+ * 语言切换时同步刷新当前页面的 document.title。
  */
-router.afterEach((to) => {
-  const titleKey = to.meta.title as I18nKey | undefined;
+function updateDocumentTitle(): void {
+  const titleKey = router.currentRoute.value.meta.title as I18nKey | undefined;
   document.title = titleKey ? `${t(titleKey)} - WinPlayer` : "WinPlayer";
-});
+}
+
+router.afterEach(updateDocumentTitle);
+watch(locale, updateDocumentTitle);
 
 export default router;

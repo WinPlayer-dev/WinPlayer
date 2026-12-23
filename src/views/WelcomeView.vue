@@ -20,7 +20,7 @@ import { toast } from "@/services/toast";
 import { useI18n } from "@/i18n";
 import type { MarketEntry } from "@/types/plugin";
 
-const { t } = useI18n();
+const { t, LOCALES } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const plugins = usePluginsStore();
@@ -138,6 +138,16 @@ function retryMarket(): void {
           <span class="dot" />
         </div>
         <p class="tiny-hint">{{ t("onboarding.welcome.hint") }}</p>
+        <div class="welcome-languages" role="group" :aria-label="t('settings.general.language.interface.title')">
+          <button
+            v-for="language in LOCALES"
+            :key="language.value"
+            type="button"
+            class="ghost"
+            :aria-pressed="settings.language === language.value"
+            @click="settings.setLanguage(language.value)"
+          >{{ language.label }}</button>
+        </div>
       </section>
 
       <!-- 第 2 步：添加第一个播放源 -->
@@ -793,5 +803,16 @@ function retryMarket(): void {
     height: 44px;
     justify-content: center;
   }
+}
+.welcome-languages {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 16px;
+}
+.welcome-languages [aria-pressed="true"] {
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 </style>

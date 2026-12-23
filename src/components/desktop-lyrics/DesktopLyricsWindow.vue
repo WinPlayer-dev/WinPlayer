@@ -17,7 +17,8 @@
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { emitTo, listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { useI18n } from "@/i18n";
+import { DEFAULT_LOCALE, normalizeLocale, setLocale, useI18n } from "@/i18n";
+import type { DesktopLyricsState } from "@/services/desktopLyrics";
 
 /** 与 `startResizeDragging` 入参一致（该类型没有从包里导出，本地声明一份） */
 type ResizeDirection =
@@ -30,27 +31,8 @@ type ResizeDirection =
   | "SouthWest"
   | "West";
 
-/** 与 `services/desktopLyrics.ts` 的 DesktopLyricsState 对应（跨窗口不共享类型，故本地声明） */
-interface DesktopLyricsState {
-  prev: string;
-  prevTranslation: string;
-  text: string;
-  translation: string;
-  next: string;
-  nextTranslation: string;
-  seq: number;
-  playing: boolean;
-  hasLyrics: boolean;
-  style: "plain" | "glass";
-  fontSize: number;
-  locked: boolean;
-  /** 歌曲信息：给「歌曲卡片」外观用（plain 不显示） */
-  title: string;
-  artist: string;
-  cover: string;
-}
-
 const EMPTY_STATE: DesktopLyricsState = {
+  locale: DEFAULT_LOCALE,
   prev: "",
   prevTranslation: "",
   text: "WinPlayer",
@@ -124,6 +106,7 @@ onMounted(async () => {
       .__WP_LYRICS_PREVIEW__;
     if (preview) {
       state.value = { ...EMPTY_STATE, ...preview };
+      setLocale(normalizeLocale(state.value.locale));
       pointerInside.value = Boolean(
         (preview as { pointerInside?: boolean }).pointerInside,
       );
@@ -132,6 +115,7 @@ onMounted(async () => {
   }
   unlisten = await listen<DesktopLyricsState>("desktop-lyrics:state", (event) => {
     state.value = event.payload;
+    setLocale(normalizeLocale(event.payload.locale));
     // 解锁后轮询就停了，别把上一轮的悬浮态留着（否则方框一直亮着）
     if (!event.payload.locked) pointerInside.value = false;
   });
