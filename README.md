@@ -3,14 +3,15 @@
 ![banner](./docs/imgs/banner.png)
 # WinPlayer
 
-**一款遵循 WinUI 设计规范、基于 Tauri 2 构建、以插件驱动播放源的桌面音乐播放器**
+**一款遵循 WinUI 设计规范、基于 Tauri 2 构建、以插件驱动播放源的跨平台音乐播放器**
 
 > 这是一坨完全由许愿式编程产出的内容，不过大多数功能均已测试可用
 
 ![License](https://img.shields.io/badge/license-MIT-blue)
 ![Tauri](https://img.shields.io/badge/Tauri-2.x-24C8DB)
 ![Vue](https://img.shields.io/badge/Vue-3.5-42b883)
-![Platform](https://img.shields.io/badge/platform-Windows-0078D4)
+[![Release](https://img.shields.io/github/v/release/WinPlayer-dev/WinPlayer)](https://github.com/WinPlayer-dev/WinPlayer/releases/latest)
+![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20Android%20%7C%20macOS%20%7C%20Linux-0078D4)
 
 预览图
 
@@ -34,27 +35,47 @@
 - 🗂 **插件管理** —— 启用 / 禁用、参数配置、卸载，支持配置多个插件市场源
 - 🛍 **主题市场** —— 在插件管理页的「主题」标签中浏览 / 安装 / 更新主题，支持自定义市场源
 
-## 📦 安装 / 构建
+## 📦 下载与安装
+
+直接从 [GitHub 最新正式版](https://github.com/WinPlayer-dev/WinPlayer/releases/latest) 下载对应平台的安装包，无需自行编译。
+
+| 设备 | 安装包 |
+| --- | --- |
+| Windows x64 | `windows-x64-setup.exe`（推荐）或 `windows-x64.msi` |
+| Windows ARM64 | `windows-arm64-setup.exe` |
+| Android | `android-universal.apk`（推荐）；另有 x86 / x86_64 专用 APK |
+| macOS Apple Silicon | `macos-arm64.dmg` |
+| macOS Intel | `macos-x64.dmg` |
+| Linux x64 / ARM64 | 对应架构的 AppImage、DEB 或 RPM |
+
+Android 安装 APK 时按系统提示允许安装来自浏览器或文件管理器的应用。Windows 需要 WebView2（Windows 11 通常已预装）。音乐播放源通过插件管理安装自己有权使用的来源，示例插件仅用于开发调试。
+
+## 🛠️ 从源码开发
 
 ### 环境要求
 
 - [Node.js](https://nodejs.org/) ≥ 20.19（推荐 22+）
 - [pnpm](https://pnpm.io/) ≥ 10
-- [Rust](https://www.rust-lang.org/tools/install)（`rustup`，MSVC 工具链）
-- Windows 10 1803+ / Windows 11，需安装 [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/)（Win11 自带）
+- [Rust](https://www.rust-lang.org/tools/install)（Windows 使用 MSVC 工具链）
+- 根据目标平台安装 [Tauri 2 系统依赖](https://v2.tauri.app/start/prerequisites/)；Android 还需要 Android SDK 和 NDK。
 
 ### 开发
 
 ```bash
 pnpm install        # 安装前端依赖
-pnpm tauri dev      # 启动 Tauri 开发模式
+pnpm typecheck      # TypeScript 与 Vue 类型检查
+pnpm i18n:check     # 国际化文案检查
+pnpm tauri dev      # 启动 Tauri 桌面开发模式
 ```
 
 ### 打包
 
 ```bash
-pnpm tauri build    # 产出 NSIS / MSI 安装包（src-tauri/target/release/bundle/）
+pnpm tauri build    # 构建当前桌面平台的安装包
+pnpm tauri android build  # 构建 Android（需要已配置 Android 开发环境）
 ```
+
+正式版的多平台构建由 GitHub Actions 的 [Build & Release](https://github.com/WinPlayer-dev/WinPlayer/actions/workflows/build.yml) 工作流完成。
 
 ## 🧩 插件开发
 
