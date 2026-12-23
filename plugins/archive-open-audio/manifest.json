@@ -1,0 +1,24 @@
+{
+  "id": "com.sodacodesave.archive-open-audio",
+  "name": "Internet Archive 开放音频",
+  "version": "1.0.0",
+  "description": "搜索明确标示开放许可的音频、音乐和 LibriVox 有声书，按专辑/书目播放公开 MP3。",
+  "author": "SodaCodeSave",
+  "homepage": "https://archive.org/",
+  "main": "main.js",
+  "apiVersion": 1,
+  "capabilities": ["search", "songUrl", "playlist", "recommend", "hotKeywords"],
+  "settings": [
+    {
+      "key": "collection",
+      "label": "浏览分类",
+      "type": "select",
+      "default": "music",
+      "options": [
+        {"label": "开放许可音频 / 音乐", "value": "music"},
+        {"label": "LibriVox 公版有声书", "value": "audiobooks"}
+      ]
+    },
+    {"key":"pageSize","label":"每页条目数","type":"number","default":20,"description":"5 到 40"}
+  ]
+}

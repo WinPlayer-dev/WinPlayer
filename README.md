@@ -23,6 +23,8 @@
 
 ## ✨ 特性
 
+> 当前源码界面支持简体中文与 English (US)，正式版以 Release 中实际包含的版本为准。
+
 - 🎨 **WinUI 设计语言** —— 基于 [WinUIonWeb](https://github.com/Furry-Xiyi/WinUIonWeb) 组件库，完整的 Fluent 动画与材质，无边框自定义标题栏，Mica 风格背景，亮/暗主题跟随系统并可手动切换
 - 🖌️ **可深度定制的主题系统** —— 主题包（zip）可替换配色令牌、圆角/密度/字体/动效、壁纸与背景氛围层，还能**重写标题栏 / 侧边栏 / 播放条 / 媒体卡片 / 空状态 / 页面骨架**等界面组件；内置基于 MDUI 的 Material Design 3 主题，支持从主题市场安装、即时切换，详见 [docs/THEME-DEVELOPMENT.md](docs/THEME-DEVELOPMENT.md)
 - 🧩 **插件化播放源** —— 播放源完全由插件提供，开箱即可通过插件市场、URL 或本地文件安装；插件在 **Web Worker 沙箱**中运行，网络请求经 Rust 后端代理，与主界面隔离
@@ -49,6 +51,17 @@
 | Linux x64 / ARM64 | 对应架构的 AppImage、DEB 或 RPM |
 
 Android 安装 APK 时按系统提示允许安装来自浏览器或文件管理器的应用。Windows 需要 WebView2（Windows 11 通常已预装）。音乐播放源通过插件管理安装自己有权使用的来源，示例插件仅用于开发调试。
+
+## 🎵 开放音频播放源（实验）
+
+以下插件无需账号或 API Key。已通过插件单元测试和真实公开音频接口检查，尚未完成原生客户端的播放验收，因此暂不加入官方插件市场。
+
+| 播放源 | 内容 | 安装 |
+| --- | --- | --- |
+| [Internet Archive 开放音频](plugins/archive-open-audio) | 开放许可音乐、LibriVox 有声书 | [单文件 JSON](https://raw.githubusercontent.com/WinPlayer-dev/WinPlayer/main/plugins/archive-open-audio/archive-open-audio-1.0.0.json) |
+| [Wikimedia Commons 自由音频](plugins/wikimedia-commons-audio) | 古典音乐、环境音、其他开放许可录音 | [单文件 JSON](https://raw.githubusercontent.com/WinPlayer-dev/WinPlayer/main/plugins/wikimedia-commons-audio/wikimedia-commons-audio-1.0.0.json) |
+
+在「插件管理 → 从 URL 安装」粘贴对应 JSON 的链接，或下载 JSON 后从本地安装。查看各插件说明了解搜索类型及许可证。
 
 ## 🛠️ 从源码开发
 

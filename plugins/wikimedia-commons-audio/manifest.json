@@ -1,0 +1,11 @@
+{
+  "id": "org.winplayer.wikimedia-commons-audio",
+  "name": "Wikimedia Commons 自由音频",
+  "version": "1.0.0",
+  "description": "搜索及播放维基共享资源中有明确开放许可的音频，支持古典音乐、环境声和公共领域录音，无需登录。",
+  "author": "WinPlayer community",
+  "homepage": "https://commons.wikimedia.org/",
+  "main": "main.js",
+  "apiVersion": 1,
+  "capabilities": ["search", "songUrl"]
+}
