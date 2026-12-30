@@ -2,7 +2,7 @@
 /**
  * 歌曲列表（WinUI ListView 风格）
  */
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { useRouter, type RouteLocationRaw } from "vue-router";
 // 词条里存的是中文字面量：props 默认值在 setup 外求值，所以这里额外引一个模块级 t
 import { t as translate, useI18n } from "@/i18n";
@@ -36,6 +36,8 @@ const props = withDefaults(
     reorderable?: boolean;
     /** 是否显示播放次数列（历史页 / 常听页开启） */
     showPlayCount?: boolean;
+    /** 固定行高的桌面歌单可传入外层滚动容器，只挂载可见区附近的行 */
+    scrollViewport?: HTMLElement | null;
   }>(),
   {
     showSource: false,
@@ -100,8 +102,64 @@ function albumCell(track: UnifiedTrack): CellLink | null {
   };
 }
 
-const rows = computed(() =>
-  props.tracks.map((track, index) => {
+const ROW_HEIGHT = 48;
+const MIN_VIRTUAL_ROWS = 120;
+const OVERSCAN_ROWS = 10;
+const rowBody = ref<HTMLElement | null>(null);
+const rangeStart = ref(0);
+const rangeEnd = ref(0);
+const focusedIndex = ref(-1);
+const nativeDragIndex = ref(-1);
+const virtualized = computed(() =>
+  !isMobile && !!props.scrollViewport && props.tracks.length >= MIN_VIRTUAL_ROWS,
+);
+
+watch([rowBody, () => props.scrollViewport, virtualized], ([body, viewport, enabled], _, onCleanup) => {
+  if (!body || !viewport || !enabled) return;
+
+  function updateRange() {
+    if (!body || !viewport) return;
+    const relativeTop = viewport.getBoundingClientRect().top + viewport.clientTop - body.getBoundingClientRect().top;
+    const start = Math.floor(relativeTop / ROW_HEIGHT) - OVERSCAN_ROWS;
+    const end = Math.ceil((relativeTop + viewport.clientHeight) / ROW_HEIGHT) + OVERSCAN_ROWS;
+    rangeStart.value = Math.max(0, start);
+    rangeEnd.value = Math.max(rangeStart.value + 1, end);
+  }
+
+  const observer = new ResizeObserver(updateRange);
+  observer.observe(viewport);
+  observer.observe(body);
+  viewport.addEventListener("scroll", updateRange, { passive: true });
+  updateRange();
+  onCleanup(() => {
+    observer.disconnect();
+    viewport.removeEventListener("scroll", updateRange);
+  });
+}, { flush: "post" });
+
+const rows = computed(() => {
+  let indexes: number[];
+  if (virtualized.value) {
+    const length = props.tracks.length;
+    const end = Math.min(length, Math.max(rangeEnd.value, 1));
+    const start = Math.min(rangeStart.value, Math.max(0, end - 1));
+    indexes = Array.from({ length: end - start }, (_, offset) => start + offset);
+
+    // 滚动时保留鼠标原生拖拽源与正在使用键盘的行，防止 DOM 回收中断交互。
+    const retained = new Set(indexes);
+    const keep = [nativeDragIndex.value];
+    if (focusedIndex.value >= 0) {
+      keep.push(focusedIndex.value - 1, focusedIndex.value, focusedIndex.value + 1);
+    }
+    for (const index of keep) if (index >= 0 && index < length) retained.add(index);
+    indexes = [...retained].sort((a, b) => a - b);
+  } else {
+    indexes = props.tracks.map((_, index) => index);
+  }
+
+  const currentKey = player.currentTrack ? `${player.currentTrack.sourceId ?? ""}:${player.currentTrack.id}` : null;
+  return indexes.map((index) => {
+    const track = props.tracks[index];
     // view 只用于显示（歌名/歌手/专辑/封面可能被用户改过），track 留给播放、
     // 喜欢、加歌单等写操作——写进快照的必须是来源原始信息
     const view = trackMeta.decorate(track);
@@ -112,15 +170,21 @@ const rows = computed(() =>
       key: `${track.sourceId ?? ""}:${track.id}`,
       liked: library.isLiked(track),
       downloaded: downloads.isDownloaded(track),
-      playing: player.currentTrack !== null && `${player.currentTrack.sourceId ?? ""}:${player.currentTrack.id}` === `${track.sourceId ?? ""}:${track.id}`,
+      playing: currentKey === `${track.sourceId ?? ""}:${track.id}`,
       // 演示模式下 pluginDisplayName 会统一返回通用来源名
       sourceName: pluginDisplayName(plugins.records, track.sourceId),
       artists: artistCells(view),
       album: albumCell(view),
       playCount: props.showPlayCount ? history.countOf(track) : 0,
     };
-  }),
-);
+  });
+});
+
+function onRowFocusOut(event: FocusEvent, index: number) {
+  if (focusedIndex.value !== index) return;
+  if (event.relatedTarget instanceof Node && (event.currentTarget as HTMLElement).contains(event.relatedTarget)) return;
+  focusedIndex.value = -1;
+}
 
 function playRow(index: number) {
   void player.playTracks(props.tracks, index);
@@ -282,6 +346,7 @@ function onNativeDragStart(event: DragEvent, index: number): void {
   if (isMobile) return;
   const track = props.tracks[index];
   if (!track) return;
+  nativeDragIndex.value = index;
   // 任何列表的歌曲行都可以拖到侧边栏歌单（桌面端）
   dragKey.value = `${track.sourceId ?? ""}:${track.id}`;
   if (props.reorderable) {
@@ -315,6 +380,7 @@ function onNativeDragEnd(): void {
   // 拖到列表外松手：直接复位，不写库
   resetDrag();
   dragKey.value = "";
+  nativeDragIndex.value = -1;
   endTrackDrag();
 }
 
@@ -389,36 +455,41 @@ function onTouchDragUp(): void {
       <span class="col-duration">{{ t("common.column.duration") }}</span>
     </div>
 
-    <div v-if="!rows.length" class="table-empty">{{ emptyText }}</div>
+    <div v-if="!tracks.length" class="table-empty">{{ emptyText }}</div>
 
+    <div ref="rowBody" class="table-body" :class="{ 'is-virtual': virtualized }"
+      :style="virtualized ? { height: `${tracks.length * ROW_HEIGHT}px`, '--table-row-height': `${ROW_HEIGHT}px` } : undefined">
     <div
-      v-for="(row, index) in rows"
+      v-for="row in rows"
       :key="row.key"
       class="table-row"
+      :style="virtualized ? { top: `${row.index * ROW_HEIGHT}px` } : undefined"
       :class="{
         playing: row.playing,
         reorderable: reorderable,
-        'drag-source': (dragging && dragFrom === index) || dragKey === row.key,
-        'drag-target': dragging && dragTo === index && dragTo !== dragFrom,
+        'drag-source': (dragging && dragFrom === row.index) || dragKey === row.key,
+        'drag-target': dragging && dragTo === row.index && dragTo !== dragFrom,
       }"
       :draggable="!isMobile"
-      @click="onRowClick(index)"
-      @dblclick="playRow(index)"
+      @click="onRowClick(row.index)"
+      @dblclick="playRow(row.index)"
+      @focusin="focusedIndex = row.index"
+      @focusout="onRowFocusOut($event, row.index)"
       @contextmenu="openRowMenu(row.track, $event)"
       @pointerdown="onRowPointerDown($event, row.track)"
       @pointermove="longPress.move"
       @pointerup="longPress.end"
       @pointercancel="longPress.end"
       @pointerleave="longPress.end"
-      @dragstart="onNativeDragStart($event, index)"
-      @dragover="onNativeDragOver($event, index)"
-      @drop="onNativeDrop($event, index)"
+      @dragstart="onNativeDragStart($event, row.index)"
+      @dragover="onNativeDragOver($event, row.index)"
+      @drop="onNativeDrop($event, row.index)"
       @dragend="onNativeDragEnd"
     >
       <span class="col-index">
         <span v-if="row.playing" class="wp-icon filled index-playing">&#xF5AC;</span>
-        <span v-else class="index-number">{{ index + 1 }}</span>
-        <span class="index-hover wp-icon filled" @click="playRow(index)">&#xF610;</span>
+        <span v-else class="index-number">{{ row.index + 1 }}</span>
+        <span class="index-hover wp-icon filled" @click="playRow(row.index)">&#xF610;</span>
       </span>
       <span class="col-title">
         <!-- 拖拽手柄（仅可排序列表显示）：桌面端直接拖它，移动端同样按它拖动。
@@ -429,7 +500,7 @@ function onTouchDragUp(): void {
           class="drag-handle wp-icon"
           :title="t('components.songTable.dragHandle')"
           :aria-label="t('components.songTable.dragHandle')"
-          @pointerdown.stop="onTouchDragDown($event, index)"
+          @pointerdown.stop="onTouchDragDown($event, row.index)"
           @pointermove.stop="onTouchDragMove"
           @pointerup.stop="onTouchDragUp"
           @pointercancel.stop="onTouchDragUp"
@@ -516,6 +587,7 @@ function onTouchDragUp(): void {
       </span>
       <span class="col-duration">{{ formatDuration(row.track.duration) }}</span>
     </div>
+    </div>
   </div>
 </template>
 
@@ -550,6 +622,22 @@ function onTouchDragUp(): void {
 
 .table-row:hover {
   background: var(--wp-card-hover);
+}
+
+.table-body {
+  display: contents;
+}
+
+.table-body.is-virtual {
+  display: block;
+  position: relative;
+  overflow-anchor: none;
+}
+
+.table-body.is-virtual > .table-row {
+  position: absolute;
+  inset-inline: 0;
+  height: var(--table-row-height);
 }
 
 .table-row.playing .title-text {

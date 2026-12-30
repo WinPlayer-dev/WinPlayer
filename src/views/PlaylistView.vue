@@ -21,7 +21,7 @@ import TrackListToolbar from "@/components/common/TrackListToolbar.vue";
 import MobilePageHeader from "@/components/layout/MobilePageHeader.vue";
 import CachedImage from "@/components/common/CachedImage.vue";
 import EmptyState from "@/components/common/EmptyState.vue";
-import { useIsMobile } from "@/composables/useIsMobile";
+import { useIsMobile, useIsWindows } from "@/composables/useIsMobile";
 import { useCloudHeaderGradient, useSongListLayout } from "@/composables/useSongListLayout";
 import { useRefreshable } from "@/composables/useRefreshable";
 import { useTrackList, trackIdentity } from "@/composables/useTrackList";
@@ -38,6 +38,8 @@ const plugins = usePluginsStore();
 const downloads = useDownloadsStore();
 /** 移动端判定：用于挂 .is-mobile 类，切换移动端布局 */
 const isMobile = useIsMobile();
+const isWindows = useIsWindows();
+const scrollViewport = ref<HTMLElement | null>(null);
 /** 云端布局（设置 → 外观 → 布局）：只有在手机端选中时生效 */
 const cloudLayout = useSongListLayout();
 
@@ -334,6 +336,7 @@ async function openDelete() {
 
 <template>
   <div
+    ref="scrollViewport"
     class="wp-page"
     :class="{ 'is-mobile': isMobile, 'cloud-layout': cloudLayout }"
     :style="cloudStyle"
@@ -425,6 +428,7 @@ async function openDelete() {
             :show-source="!isRemote"
             :removable="!isRemote || canEditRemote"
             :reorderable="canReorder"
+            :scroll-viewport="isWindows && !isRemote ? scrollViewport : null"
             @remove="onRemove"
             @reorder="onReorder"
           />
