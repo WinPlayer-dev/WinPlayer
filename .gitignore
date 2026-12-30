@@ -55,6 +55,7 @@ src/assets/fonts/*.ttf
 .editorconfig
 # 依赖锁文件不入库（vendored 子 crate 的 Cargo.lock 按此忽略）
 Cargo.lock
+!/src-tauri/Cargo.lock
 
 .trae/
 
